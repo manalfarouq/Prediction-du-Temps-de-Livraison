@@ -1,165 +1,41 @@
-# Prédiction du Temps de Livraison Client (Delivery Time Prediction)
+# Prédiction du temps de livraison
 
-##  Objectif du Projet
-Ce projet vise à développer un **modèle de régression Machine Learning** capable de **prédire avec précision le temps total d’une livraison (`Delivery_Time_min`)** pour une entreprise de logistique.
+Estimer la durée d'une livraison en minutes à partir de la distance, de la météo, du trafic, du véhicule, du temps de préparation et de l'expérience du livreur.
 
-### Objectifs spécifiques :
--  Anticiper les retards et optimiser la planification des livraisons.  
--  Informer les clients en temps réel avec des estimations fiables.  
--  Explorer et analyser les données (EDA) pour comprendre l’influence de facteurs tels que le **trafic**, la **météo**, la **distance** ou encore **l’expérience du livreur**.  
--  Entraîner et comparer deux modèles de régression : **RandomForestRegressor** et **SVR (Support Vector Regressor)**.  
--  Évaluer les performances avec les métriques **MAE (Mean Absolute Error)** et **R² (Coefficient de Détermination)**.
+## Résultats
 
----
+| Modèle | Erreur moyenne, test | R², test | Erreur moyenne, validation croisée |
+|---|---|---|---|
+| **SVR (retenu)** | **5,84 min** | **0,821** | **6,53 min** |
+| Random Forest | 6,98 min | 0,768 | 8,05 min |
 
-##  Gestion du Projet
-Pour garantir une approche structurée et professionnelle du développement du modèle prédictif :
--  **Gestion des tâches** (EDA, prétraitement, modélisation, tests) réalisée avec **Jira**.  
--  **Versionnement du code** avec **Git et GitHub**, en utilisant des **branches dédiées** (EDA, tests unitaires, pipeline).  
--  **Architecture modulaire** : séparation claire entre le pipeline, les notebooks d’analyse et les tests.
+Le SVR est retenu : son erreur est la plus basse sur le test et en validation croisée. L'erreur à attendre est plutôt de 6 à 7 minutes.
 
----
+## Méthode
 
-## Structure du Projet
-La structure suivante présente l’organisation des fichiers et répertoires du projet :  
+Jeu de données de 1 000 livraisons. Les variables numériques sont normalisées (`StandardScaler`), les catégories encodées (`OneHotEncoder`), les variables les plus utiles gardées avec `SelectKBest`, et les paramètres choisis par `GridSearchCV`.
 
-```bash
-Prediction-du-Churn-Client-desabonnement-/
+## Démarrage
 
-│── data/                # Données CSV 
-│── pipeline.py/         # Script du pipeline de Machine Learning
-│── main.ipynb/      # Notebooks d’analyse exploratoire
-│── test_pipeline.py/    # Tests unitaires avec Pytest
-│   
-│── requirements.txt     # Liste des dépendances
-│── README.md            # Documentation du projet
-```
-
-##  Technologies Utilisées
-- **Python**
-- **Pandas**, **NumPy** → manipulation et préparation des données  
-- **Matplotlib**, **Seaborn** → visualisation et analyse exploratoire  
-- **Scikit-learn** →  
-  - Prétraitement : `StandardScaler`, `OneHotEncoder`  
-  - Sélection de variables : `SelectKBest (f_regression)`  
-  - Modélisation : `RandomForestRegressor`, `SVR`  
-  - Optimisation : `GridSearchCV`
-- **Pytest / Unittest** → tests automatisés de qualité et de performance
-
----
-
-##  Installation et Exécution
-
-### 1 -> Cloner le dépôt
 ```bash
 git clone https://github.com/manalfarouq/Prediction-du-Temps-de-Livraison.git
 cd Prediction-du-Temps-de-Livraison
+pip install -r requirements.txt jupyter
+cd src && jupyter notebook main.ipynb
 ```
 
-### 2 -> Installer les dépendances
-```bash
-pip install -r requirements.txt
-```
+| Fichier | Contenu |
+|---|---|
+| `src/main.ipynb` | exploration, entraînement et comparaison |
+| `src/pipeline.py` | fonctions utilisées par le notebook |
+| `data/dataset.csv` | données des livraisons |
+| `tests/test_pipeline.py` | test de la chaîne SVR |
 
-### 3 ->  Exécuter le projet
+## Tests
 
-```bash
-jupyter notebook main.ipynb
-```
+`pytest -v` s'exécute à chaque push sur `main` avec GitHub Actions. Le test vérifie que la chaîne d'entraînement fonctionne sur des données aléatoires ; il ne contrôle pas le score du vrai modèle.
 
+## Limites
 
-Pipeline Machine Learning complet :
-
-```bash
-python pipeline.py
-```
-
-
-Tests automatisés (validation des données et MAE) :
-
-```bash
-pytest -v test_pipeline.py
-```
-
-##  Résultats et Choix du Modèle Final
-
-| Modèle                     | MAE (min) | R²    |
-|-----------------------------|-----------|-------|
-| **SVR (Support Vector Regressor)** | **5.835** | **0.821** |
-| RandomForestRegressor       | 6.980     | 0.768 |
-
-###  Conclusion
-Le **SVR** a été sélectionné comme modèle final car :
-
-- **MAE plus faible** (≈ 5.8 min → erreur moyenne ≈ 5 min 50 s)  
-- **Meilleure capacité explicative** (R² = 82.1 %)  
-- **Excellente stabilité** après optimisation par **GridSearchCV**
-
-> Malgré une interprétation légèrement plus complexe que celle du Random Forest, le SVR offre une **précision supérieure**, le rendant idéal pour fournir des estimations fiables aux clients.
-
-## Bonus : Intégration Continue avec GitHub Actions
-
-Pour garantir que le code reste **toujours fonctionnel**, on peut configurer **GitHub Actions** pour exécuter automatiquement les tests à chaque push sur la branche `main`.
-
-### 🔹 Configuration
-
-Crée un fichier dans ton dépôt :  
-
-```bash
-.github/workflows/python-tests.yml
-```
-Avec le contenu suivant :
-```yaml
-name: Run Unit Tests
-
-# Déclenche le workflow à chaque push sur main
-on:
-  push:
-    branches: [ main ]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest  # Environnement Ubuntu récent
-    steps:
-      - name: Checkout du code
-        uses: actions/checkout@v4
-
-      - name: Installer Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.14'
-
-      - name: Installer les dépendances
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest joblib scikit-learn pandas
-
-      - name: Exécuter les tests
-        run: pytest -v
-```
-
-## 🔹 Comment ça fonctionne
-
-1. **Déclenchement automatique**  
-   À chaque push sur la branche `main`, GitHub lance le workflow automatiquement.
-
-2. **Installation de Python et des dépendances**  
-   Un environnement Python propre est créé et toutes les librairies nécessaires sont installées.
-
-3. **Exécution des tests**  
-   Les tests unitaires définis dans `test_pipeline.py` sont exécutés automatiquement.
-
-4. **Alertes en cas d’erreur**  
-   Si un test échoue, GitHub affiche une alerte rouge dans l’onglet **Actions**, ce qui permet de corriger rapidement les problèmes.
-
-## 🔹 Avantages
-
-- **Stabilité du code**  
-  Garantit que le code reste stable et fonctionnel à chaque modification.
-
-- **Détection rapide des erreurs**  
-  Permet de détecter rapidement les erreurs avant qu’elles n’affectent le projet.
-
-- **Collaboration facilitée**  
-  Utile pour collaborer avec plusieurs développeurs sur le même dépôt.
+- Petit jeu de données, et un seul découpage pour les scores de test.
+- Le modèle entraîné n'est ni enregistré ni exposé par une API.
